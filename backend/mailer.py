@@ -12,6 +12,31 @@ def send_otp_email(to_email: str, code: str) -> None:
         f"Код действителен 10 минут. Никому его не передавайте."
     )
 
+    if backend == "brevo":
+        api_key = os.getenv("BREVO_API_KEY", "")
+        mail_from = os.getenv("MAIL_FROM", "")
+        if not api_key or not mail_from:
+            raise RuntimeError("BREVO_API_KEY or MAIL_FROM is not set")
+
+        resp = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json={
+                "sender": {"name": "VibeCoder Games", "email": mail_from},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "textContent": body,
+            },
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Brevo error {resp.status_code}: {resp.text}")
+        return
+
     if backend == "resend":
         api_key = os.getenv("RESEND_API_KEY", "")
         mail_from = os.getenv("MAIL_FROM", "onboarding@resend.dev")
@@ -36,7 +61,7 @@ def send_otp_email(to_email: str, code: str) -> None:
             raise RuntimeError(f"Resend error {resp.status_code}: {resp.text}")
         return
 
-    # По умолчанию — SMTP (локально Mailpit, в проде Gmail/Yandex/и т.д.)
+    # По умолчанию — SMTP (локально Mailpit)
     host = os.getenv("SMTP_HOST", "mailpit")
     port = int(os.getenv("SMTP_PORT", "1025"))
     user = os.getenv("SMTP_USER", "")
