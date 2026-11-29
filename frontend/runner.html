@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Metro Dash — Endless Runner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      touch-action: none;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .topbar a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    .hud { display: flex; gap: 16px; font-weight: 700; }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+    canvas { width: 100%; height: 100%; display: block; background: #1e293b; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 28px; margin-bottom: 10px; }
+    .overlay p { color: #cbd5e1; font-size: 14px; margin-bottom: 18px; line-height: 1.5; }
+    .btn {
+      padding: 12px 26px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="/index.html">← В меню</a>
+    <div class="hud">
+      <span>Счёт: <span id="score">0</span></span>
+      <span>Рекорд: <span id="best">0</span></span>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="480" height="640"></canvas>
+
+    <div id="start-overlay" class="overlay">
+      <h2>🏃 Metro Dash</h2>
+      <p>
+        Уклоняйся от поездов и перепрыгивай низкие барьеры!<br />
+        <strong>← / →</strong> или <strong>A / D</strong> — смена полосы<br />
+        <strong>↑ / W / Пробел</strong> — прыжок<br />
+        На телефоне работают свайпы.
+      </p>
+      <button id="start-btn" class="btn">Начать забег</button>
+    </div>
+
+    <div id="gameover-overlay" class="overlay hidden">
+      <h2>Столкновение!</h2>
+      <p id="final-score"></p>
+      <button id="restart-btn" class="btn">Играть снова</button>
+    </div>
+  </div>
+
+  <div class="hint">Красные вагоны — только объезжать • Жёлтые барьеры — можно перепрыгнуть</div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/runner.js"></script>
+</body>
+</html>

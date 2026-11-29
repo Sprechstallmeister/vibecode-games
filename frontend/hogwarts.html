@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Оборотное зелье — Текстовый квест</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b2430, #0c1017);
+      color: #e2e8f0;
+      font-family: "Georgia", "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+    .topbar a {
+      color: #d4af37;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .topbar a:hover { text-decoration: underline; }
+    .topbar-controls { display: flex; gap: 10px; align-items: center; }
+    .mini-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: #d4af37; color: #fff; }
+
+    /* Основная рамка в стиле Космических Рейнджеров */
+    .quest-frame {
+      width: 100%;
+      max-width: 1040px;
+      height: 660px;
+      background: linear-gradient(145deg, #27313d, #151b23);
+      border: 2px solid #4b5563;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      grid-template-rows: 1.65fr 1fr;
+      gap: 14px;
+    }
+
+    /* Левый верхний блок: много текста (пергаментный экран) */
+    .story-panel {
+      grid-column: 1;
+      grid-row: 1;
+      background: linear-gradient(180deg, #ede4cf 0%, #e3d6b8 100%);
+      color: #1f1a14;
+      border: 3px solid #3a4452;
+      border-radius: 10px;
+      padding: 18px 22px;
+      overflow-y: auto;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.25);
+      line-height: 1.58;
+      font-size: 15.5px;
+    }
+    .story-chapter {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b4f1d;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .story-title {
+      font-size: 20px;
+      color: #2c1e0f;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(107, 79, 29, 0.3);
+      padding-bottom: 6px;
+    }
+    .story-body p {
+      margin-bottom: 12px;
+      text-indent: 18px;
+    }
+    .story-body p:last-child { margin-bottom: 0; }
+    .story-note {
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: rgba(107, 79, 29, 0.12);
+      border-left: 3px solid #8a6420;
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    /* Левый нижний блок: компактные варианты выбора */
+    .choices-panel {
+      grid-column: 1;
+      grid-row: 2;
+      background: linear-gradient(180deg, #e7dec7 0%, #dcd0b4 100%);
+      border: 3px solid #3a4452;
+      border-radius: 10px;
+      padding: 12px 14px;
+      overflow-y: auto;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .choice-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(90, 70, 35, 0.35);
+      border-radius: 7px;
+      padding: 8px 11px;
+      color: #1f1a14;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .choice-btn:hover {
+      background: rgba(212, 175, 55, 0.28);
+      border-color: #8a6420;
+    }
+    .choice-btn:active { transform: translateY(1px); }
+    .choice-arrow {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #d4af37;
+      color: #1f1a14;
+      font-weight: 800;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    /* Правый верхний блок: иллюстрация сцены */
+    .visual-panel {
+      grid-column: 2;
+      grid-row: 1;
+      background: #0d131c;
+      border: 3px solid #8a6d3b;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.8);
+    }
+    .visual-svg-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b1018;
+    }
+    .visual-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .visual-caption {
+      background: #141a24;
+      border-top: 1px solid #334155;
+      padding: 6px 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #cbd5e1;
+      text-align: center;
+    }
+
+    /* Правый нижний блок: параметры и статус (тёмный монитор) */
+    .stats-panel {
+      grid-column: 2;
+      grid-row: 2;
+      background: linear-gradient(180deg, #10161f 0%, #090d12 100%);
+      border: 3px solid #8a6d3b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      color: #d1d5db;
+      overflow-y: auto;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+    }
+    .stats-header {
+      color: #d4af37;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .stat-label { color: #94a3b8; }
+    .stat-val { font-weight: 700; color: #f8fafc; }
+    .stat-val.good { color: #4ade80; }
+    .stat-val.warn { color: #fbbf24; }
+    .stat-val.bad { color: #f87171; }
+    .checkpoint-box {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    /* Адаптация под узкие экраны */
+    @media (max-width: 820px) {
+      .quest-frame {
+        height: auto;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+      }
+      .visual-panel { grid-column: 1; grid-row: 1; height: 200px; }
+      .story-panel { grid-column: 1; grid-row: 2; max-height: 360px; }
+      .stats-panel { grid-column: 1; grid-row: 3; }
+      .choices-panel { grid-column: 1; grid-row: 4; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="/index.html">← В меню игр</a>
+    <div class="topbar-controls">
+      <button id="checkpoint-btn" class="mini-btn" title="Вернуться к началу текущей главы">↺ К началу главы</button>
+      <button id="restart-btn" class="mini-btn" title="Начать всю историю с первой главы">⟲ Начать заново</button>
+    </div>
+  </div>
+
+  <div class="quest-frame">
+    <!-- Лево-верх: текст -->
+    <div class="story-panel" id="story-panel">
+      <div class="story-chapter" id="story-chapter"></div>
+      <h2 class="story-title" id="story-title"></h2>
+      <div class="story-body" id="story-body"></div>
+    </div>
+
+    <!-- Лево-низ: варианты выбора -->
+    <div class="choices-panel" id="choices-panel"></div>
+
+    <!-- Право-верх: иллюстрация -->
+    <div class="visual-panel">
+      <div class="visual-svg-wrap" id="visual-svg"></div>
+      <div class="visual-caption" id="visual-caption"></div>
+    </div>
+
+    <!-- Право-низ: параметры -->
+    <div class="stats-panel" id="stats-panel"></div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/hogwarts.js"></script>
+</body>
+</html>
