@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Metro Dash — Endless Runner</title>
+  <title>Metro Dash 3D — Endless Runner</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -19,7 +19,7 @@
     }
     .topbar {
       width: 100%;
-      max-width: 480px;
+      max-width: 560px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -31,14 +31,16 @@
     .canvas-wrap {
       position: relative;
       width: 100%;
-      max-width: 480px;
+      max-width: 560px;
       aspect-ratio: 3 / 4;
       border-radius: 14px;
       overflow: hidden;
       border: 2px solid #334155;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+      background: #38bdf8;
     }
-    canvas { width: 100%; height: 100%; display: block; background: #1e293b; }
+    #game-container { width: 100%; height: 100%; }
+    #game-container canvas { display: block; width: 100% !important; height: 100% !important; }
     .overlay {
       position: absolute;
       inset: 0;
@@ -49,25 +51,28 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
+      z-index: 10;
     }
     .overlay.hidden { display: none; }
     .overlay h2 { font-size: 28px; margin-bottom: 10px; }
-    .overlay p { color: #cbd5e1; font-size: 14px; margin-bottom: 18px; line-height: 1.5; }
+    .overlay p { color: #cbd5e1; font-size: 14px; margin-bottom: 18px; line-height: 1.55; }
     .btn {
       padding: 12px 26px;
       border: none;
       border-radius: 10px;
-      background: #38bdf8;
+      background: #facc15;
       color: #0f172a;
       font-weight: 800;
       font-size: 16px;
       cursor: pointer;
     }
+    .btn:hover { opacity: 0.92; }
     .hint {
       margin-top: 10px;
       font-size: 12px;
       color: #94a3b8;
       text-align: center;
+      max-width: 560px;
     }
   </style>
 </head>
@@ -80,29 +85,32 @@
     </div>
   </div>
 
-  <div class="canvas-wrap">
-    <canvas id="game" width="480" height="640"></canvas>
+  <div class="canvas-wrap" id="canvas-wrap">
+    <div id="game-container"></div>
 
     <div id="start-overlay" class="overlay">
-      <h2>🏃 Metro Dash</h2>
+      <h2>🏃 Metro Dash 3D</h2>
       <p>
-        Уклоняйся от поездов и перепрыгивай низкие барьеры!<br />
         <strong>← / →</strong> или <strong>A / D</strong> — смена полосы<br />
         <strong>↑ / W / Пробел</strong> — прыжок<br />
-        На телефоне работают свайпы.
+        <strong>↓ / S</strong> — скольжение (подкат)<br />
+        На телефоне работают свайпы во все 4 стороны.
       </p>
       <button id="start-btn" class="btn">Начать забег</button>
     </div>
 
     <div id="gameover-overlay" class="overlay hidden">
-      <h2>Столкновение!</h2>
+      <h2 id="gameover-title">Столкновение!</h2>
       <p id="final-score"></p>
       <button id="restart-btn" class="btn">Играть снова</button>
     </div>
   </div>
 
-  <div class="hint">Красные вагоны — только объезжать • Жёлтые барьеры — можно перепрыгнуть</div>
+  <div class="hint">
+    Красные перекладины — прыжок или подкат • Барьеры — прыжок или смена полосы • Провалы — уходи на целую полосу
+  </div>
 
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/runner.js"></script>
 </body>
