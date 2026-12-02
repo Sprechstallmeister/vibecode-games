@@ -604,7 +604,7 @@
   const statsPanelEl = document.getElementById("stats-panel");
   const storyPanelEl = document.getElementById("story-panel");
 
-  function renderStats() {
+function renderStats() {
     let rows = `
       <div class="stats-header">Параметры сцены</div>
       <div class="stat-row"><span class="stat-label">Текущий POV:</span><span class="stat-val">${state.pov}</span></div>
@@ -612,24 +612,78 @@
     `;
 
     if (state.chapter === 1) {
-      const suspClass = state.suspicion < 25 ? "good" : state.suspicion < 60 ? "warn" : "bad";
+      let suspText = "Низкое";
+      let suspClass = "good";
+      if (state.suspicion >= 60) {
+        suspText = "Критическое";
+        suspClass = "bad";
+      } else if (state.suspicion >= 25) {
+        suspText = "Среднее";
+        suspClass = "warn";
+      }
+
       rows += `
-        <div class="stat-row"><span class="stat-label">Подозрение:</span><span class="stat-val ${suspClass}">${state.suspicion}%</span></div>
-        <div class="stat-row"><span class="stat-label">Кексы со снотворным:</span><span class="stat-val">2 шт.</span></div>
+        <div class="stat-row"><span class="stat-label">Подозрение:</span><span class="stat-val ${suspClass}">${suspText}</span></div>
       `;
     } else if (state.chapter === 2) {
-      const qClass = state.potionQuality >= 80 ? "good" : state.potionQuality >= 50 ? "warn" : "bad";
+      let qText = "Испорчено";
+      let qClass = "bad";
+      if (state.potionQuality >= 95) {
+        qText = "Идеальное";
+        qClass = "good";
+      } else if (state.potionQuality >= 80) {
+        qText = "Высокое";
+        qClass = "good";
+      } else if (state.potionQuality >= 50) {
+        qText = "Среднее";
+        qClass = "warn";
+      }
+
+      let noiseText = "Тихо";
+      let noiseClass = "good";
+      if (state.noise > 30) {
+        noiseText = "Очень громко";
+        noiseClass = "bad";
+      } else if (state.noise > 10) {
+        noiseText = "Заметно";
+        noiseClass = "warn";
+      }
+
       rows += `
-        <div class="stat-row"><span class="stat-label">Качество зелья:</span><span class="stat-val ${qClass}">${state.potionQuality}%</span></div>
-        <div class="stat-row"><span class="stat-label">Шум в туалете:</span><span class="stat-val ${state.noise > 30 ? "bad" : "good"}">${state.noise}%</span></div>
+        <div class="stat-row"><span class="stat-label">Качество зелья:</span><span class="stat-val ${qClass}">${qText}</span></div>
+        <div class="stat-row"><span class="stat-label">Шум в туалете:</span><span class="stat-val ${noiseClass}">${noiseText}</span></div>
         <div class="stat-row"><span class="stat-label">Рецепт изучен:</span><span class="stat-val">${state.readCarefully ? "Детально" : "Поверхностно"}</span></div>
       `;
     } else {
-      const cClass = state.cover >= 70 ? "good" : state.cover >= 40 ? "warn" : "bad";
+      let coverText = "Под угрозой";
+      let coverClass = "bad";
+      if (state.cover >= 90) {
+        coverText = "Безупречная";
+        coverClass = "good";
+      } else if (state.cover >= 70) {
+        coverText = "Надёжная";
+        coverClass = "good";
+      } else if (state.cover >= 40) {
+        coverText = "Шаткая";
+        coverClass = "warn";
+      }
+
+      let trustText = "Подозрительное";
+      let trustClass = "bad";
+      if (state.malfoyTrust >= 70) {
+        trustText = "Высокое";
+        trustClass = "good";
+      } else if (state.malfoyTrust >= 45) {
+        trustText = "Умеренное";
+        trustClass = "good";
+      } else if (state.malfoyTrust >= 25) {
+        trustText = "Настороженное";
+        trustClass = "warn";
+      }
+
       rows += `
-        <div class="stat-row"><span class="stat-label">Маскировка:</span><span class="stat-val ${cClass}">${state.cover}%</span></div>
-        <div class="stat-row"><span class="stat-label">Доверие Малфоя:</span><span class="stat-val">${state.malfoyTrust}%</span></div>
-        <div class="stat-row"><span class="stat-label">Запас зелья (ходов):</span><span class="stat-val warn">${state.potionTurnsLeft}</span></div>
+        <div class="stat-row"><span class="stat-label">Маскировка:</span><span class="stat-val ${coverClass}">${coverText}</span></div>
+        <div class="stat-row"><span class="stat-label">Доверие Малфоя:</span><span class="stat-val ${trustClass}">${trustText}</span></div>
       `;
     }
 

@@ -1,3 +1,6 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
 (async () => {
   const user = await Auth.requireAuth();
   if (!user) return;
@@ -105,64 +108,78 @@
   });
 
   // --- Создание 3D жёлтого человечка ---
-  function createRunnerCharacter() {
-    const root = new THREE.Group();
-    const bodyGroup = new THREE.Group();
-    root.add(bodyGroup);
+// Гладкий жёлтый «пластилиновый» материал
+  const matClayYellow = new THREE.MeshToonMaterial({
+    color: 0xffd700,
+    emissive: 0x332200,
+  });
 
-    // Голова
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), matYellow);
-    head.position.y = 1.58;
-    head.castShadow = true;
-    bodyGroup.add(head);
+  const charRoot = new THREE.Group();
+  scene.add(charRoot);
 
-    // Торс
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.48, 6, 12), matYellow);
-    torso.position.y = 0.98;
-    torso.castShadow = true;
-    bodyGroup.add(torso);
+  let mixer = null;
+  let modelRef = null;
+  let hipsBone = null;
+  const hipsPos = new THREE.Vector3();
+  let activeAction = null;
+  const actions = {}; // { run, jump, slide }
 
-    // Руки (с точкой вращения в плече)
-    const armGeo = new THREE.CapsuleGeometry(0.1, 0.42, 4, 8);
-    const leftArmPivot = new THREE.Group();
-    leftArmPivot.position.set(-0.34, 1.22, 0);
-    const leftArm = new THREE.Mesh(armGeo, matYellow);
-    leftArm.position.y = -0.22;
-    leftArm.castShadow = true;
-    leftArmPivot.add(leftArm);
-    bodyGroup.add(leftArmPivot);
-
-    const rightArmPivot = new THREE.Group();
-    rightArmPivot.position.set(0.34, 1.22, 0);
-    const rightArm = new THREE.Mesh(armGeo, matYellow);
-    rightArm.position.y = -0.22;
-    rightArm.castShadow = true;
-    rightArmPivot.add(rightArm);
-    bodyGroup.add(rightArmPivot);
-
-    // Ноги (с точкой вращения в бедре)
-    const legGeo = new THREE.CapsuleGeometry(0.11, 0.44, 4, 8);
-    const leftLegPivot = new THREE.Group();
-    leftLegPivot.position.set(-0.15, 0.62, 0);
-    const leftLeg = new THREE.Mesh(legGeo, matYellow);
-    leftLeg.position.y = -0.26;
-    leftLeg.castShadow = true;
-    leftLegPivot.add(leftLeg);
-    bodyGroup.add(leftLegPivot);
-
-    const rightLegPivot = new THREE.Group();
-    rightLegPivot.position.set(0.15, 0.62, 0);
-    const rightLeg = new THREE.Mesh(legGeo, matYellow);
-    rightLeg.position.y = -0.26;
-    rightLeg.castShadow = true;
-    rightLegPivot.add(rightLeg);
-    bodyGroup.add(rightLegPivot);
-
-    return { root, bodyGroup, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+  function playAnimation(name, fadeDuration = 0.12) {
+    const next = actions[name] || actions.run;
+    if (!next || next === activeAction) return;
+    if (activeAction) activeAction.fadeOut(fadeDuration);
+    next.reset().fadeIn(fadeDuration).play();
+    activeAction = next;
   }
 
-  const char = createRunnerCharacter();
-  scene.add(char.root);
+  const loader = new GLTFLoader();
+  loader.load(
+    "/models/runner.glb",
+    (gltf) => {
+      const model = gltf.scene;
+      modelRef = model;
+      // Подгоняем масштаб и разворот (спиной к камере)
+      model.scale.set(1.0, 1.0, 1.0);
+      model.rotation.y = Math.PI;
+
+      // Перекрашиваем весь меш в единый жёлтый пластилин
+      model.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.material = matClayYellow;
+          obj.castShadow = true;
+          obj.receiveShadow = false;
+        }
+        if (obj.isMesh) {
+          obj.material = matClayYellow;
+          obj.castShadow = true;
+          obj.receiveShadow = false;
+        }
+        if (obj.isBone && obj.name.toLowerCase().includes("hips")) {
+          hipsBone = obj;
+        }
+      });
+
+      charRoot.add(model);
+
+      // Настраиваем скелетную анимацию
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(model);
+        for (const clip of gltf.animations) {
+          const key = clip.name.toLowerCase();
+          if (key.includes("run") && !key.includes("slide")) actions.run = mixer.clipAction(clip);
+          else if (key.includes("jump")) actions.jump = mixer.clipAction(clip);
+          else if (key.includes("slide")) actions.slide = mixer.clipAction(clip);
+        }
+        // Если названия клипов другие — берём первый как бег
+        if (!actions.run) actions.run = mixer.clipAction(gltf.animations[0]);
+        playAnimation("run", 0);
+      }
+    },
+    undefined,
+    (err) => {
+      console.error("Не удалось загрузить /models/runner.glb:", err);
+    }
+  );
 
   // --- Игровое состояние ---
   let state = "idle"; // idle | playing | falling | gameover
@@ -406,9 +423,9 @@
     player.isJumping = false;
     player.isSliding = false;
     player.slideTimer = 0;
-    char.root.position.set(player.x, 0, 0);
-    char.bodyGroup.rotation.set(0, 0, 0);
-    char.bodyGroup.position.set(0, 0, 0);
+    charRoot.position.set(player.x, 0, 0);
+    charRoot.rotation.set(0, 0, 0);
+    charRoot.position.set(0, 0, 0); 
     buildTrack();
 
     scoreEl.textContent = "0";
@@ -436,8 +453,8 @@
     if (state === "falling") {
       player.vy -= 38 * dt;
       player.y += player.vy * dt;
-      char.root.position.y = player.y;
-      char.bodyGroup.rotation.x += 5 * dt;
+      charRoot.position.y = player.y;
+      charRoot.rotation.x += 5 * dt;
       if (player.y < -6) {
         triggerGameOver("Вы упали в провал!");
       }
@@ -454,7 +471,7 @@
     // Плавная смена полосы
     const targetX = LANES[player.lane];
     player.x += (targetX - player.x) * Math.min(1, dt * 16);
-    char.root.position.x = player.x;
+    charRoot.position.x = player.x;
 
     // Физика прыжка
     if (player.isJumping) {
@@ -466,7 +483,7 @@
         player.isJumping = false;
       }
     }
-    char.root.position.y = player.y;
+    charRoot.position.y = player.y;
 
     // Таймер скольжения
     if (player.isSliding) {
@@ -477,29 +494,33 @@
     }
 
     // Анимация человечка
-    if (player.isSliding && !player.isJumping) {
-      char.bodyGroup.rotation.x = -Math.PI / 2.2;
-      char.bodyGroup.position.y = 0.28;
-      char.leftLegPivot.rotation.x = 0.2;
-      char.rightLegPivot.rotation.x = -0.2;
-      char.leftArmPivot.rotation.x = -0.8;
-      char.rightArmPivot.rotation.x = -0.8;
-    } else if (player.isJumping) {
-      char.bodyGroup.rotation.x = 0.15;
-      char.bodyGroup.position.y = 0;
-      char.leftLegPivot.rotation.x = -0.6;
-      char.rightLegPivot.rotation.x = 0.5;
-      char.leftArmPivot.rotation.x = -2.2;
-      char.rightArmPivot.rotation.x = -2.2;
-    } else {
-      runAnimTime += dt * speed * 0.85;
-      const swing = Math.sin(runAnimTime) * 0.95;
-      char.bodyGroup.rotation.x = 0.12;
-      char.bodyGroup.position.y = Math.abs(Math.cos(runAnimTime)) * 0.08;
-      char.leftLegPivot.rotation.x = swing;
-      char.rightLegPivot.rotation.x = -swing;
-      char.leftArmPivot.rotation.x = -swing * 0.85;
-      char.rightArmPivot.rotation.x = swing * 0.85;
+    if (mixer) {
+      mixer.update(dt);
+      if (player.isSliding && !player.isJumping) {
+        playAnimation("slide");
+      } else if (player.isJumping) {
+        playAnimation("jump");
+      } else {
+        playAnimation("run");
+      }
+      // Гасим Root Motion (дёрганье вперёд-назад и вбок), сохраняя высоту (Y)
+      if (hipsBone && modelRef) {
+        modelRef.position.x = 0;
+        modelRef.position.z = 0;
+        charRoot.updateMatrixWorld(true);
+        hipsBone.getWorldPosition(hipsPos);
+        charRoot.worldToLocal(hipsPos);
+        modelRef.position.x = -hipsPos.x;
+        modelRef.position.z = -hipsPos.z;
+      }
+
+      if (player.isSliding && !player.isJumping) {
+        playAnimation("slide");
+      } else if (player.isJumping) {
+        playAnimation("jump");
+      } else {
+        playAnimation("run");
+      }
     }
 
     // Движение сегментов трассы
